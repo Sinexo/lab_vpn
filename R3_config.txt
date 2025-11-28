@@ -1,0 +1,77 @@
+! R3 Configuration
+enable
+configure terminal
+hostname R3
+no ip domain lookup
+
+! User and Password Configuration
+security passwords min-length 10
+enable secret cisco12345
+username admin01 algorithm-type scrypt secret admin01pass
+line console 0
+ password cisco
+ login local
+ logging synchronous
+ exec-timeout 5 0
+line vty 0 4
+ login local
+ transport input ssh
+ exec-timeout 5 0
+
+! SSH Configuration
+ip domain name netsec.com
+crypto key generate rsa modulus 2048
+ip ssh version 2
+
+! Interface Configuration
+interface GigabitEthernet0/0/1
+ description LAN
+ ip address 192.168.3.1 255.255.255.0
+ no shutdown
+exit
+interface GigabitEthernet0/0/0
+ description WAN
+ ip address 10.2.2.1 255.255.255.252
+ no shutdown
+exit
+
+! OSPF Configuration
+router ospf 101
+ network 192.168.3.0 0.0.0.255 area 0
+ network 10.2.2.0 0.0.0.3 area 0
+exit
+
+! VPN Configuration - IKE Phase 1
+crypto isakmp enable
+crypto isakmp policy 10
+ encryption aes 256
+ hash sha
+ authentication pre-share
+ group 24
+ lifetime 3600
+exit
+crypto isakmp key cisco123 address 10.1.1.1
+
+! VPN Configuration - IPsec Phase 2
+crypto ipsec transform-set R1-R3 esp-aes 256 esp-sha-hmac
+crypto ipsec security-association lifetime seconds 1800
+
+! Interesting Traffic ACL
+access-list 101 permit ip 192.168.3.0 0.0.0.255 192.168.1.0 0.0.0.255
+
+! Crypto Map
+crypto map CMAP 10 ipsec-isakmp
+ match address 101
+ set peer 10.1.1.1
+ set pfs group24
+ set transform-set R1-R3
+ set security-association lifetime seconds 900
+exit
+
+! Apply Crypto Map to WAN Interface
+interface GigabitEthernet0/0/0
+ crypto map CMAP
+exit
+
+end
+copy running-config startup-config

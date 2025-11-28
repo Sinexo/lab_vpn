@@ -1,0 +1,45 @@
+! R2 Configuration
+enable
+configure terminal
+hostname R2
+no ip domain lookup
+
+! User and Password Configuration
+security passwords min-length 10
+enable secret cisco12345
+username admin01 algorithm-type scrypt secret admin01pass
+line console 0
+ password cisco
+ login local
+ logging synchronous
+ exec-timeout 5 0
+line vty 0 4
+ login local
+ transport input ssh
+ exec-timeout 5 0
+
+! SSH Configuration
+ip domain name netsec.com
+crypto key generate rsa modulus 2048
+ip ssh version 2
+
+! Interface Configuration
+interface GigabitEthernet0/0/0
+ description To R1
+ ip address 10.1.1.2 255.255.255.252
+ no shutdown
+exit
+interface GigabitEthernet0/0/1
+ description To R3
+ ip address 10.2.2.2 255.255.255.252
+ no shutdown
+exit
+
+! OSPF Configuration
+router ospf 101
+ network 10.1.1.0 0.0.0.3 area 0
+ network 10.2.2.0 0.0.0.3 area 0
+exit
+
+end
+copy running-config startup-config
