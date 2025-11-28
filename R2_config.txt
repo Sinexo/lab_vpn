@@ -6,7 +6,7 @@ no ip domain lookup
 
 ! User and Password Configuration
 security passwords min-length 10
-enable secret cisco12345
+enable algorithm-type scrypt secret cisco12345
 username admin01 algorithm-type scrypt secret admin01pass
 line console 0
  password cisco
